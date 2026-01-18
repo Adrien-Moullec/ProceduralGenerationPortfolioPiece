@@ -16,5 +16,5 @@ public struct NoiseTexture
             default: return Mathf.Clamp01(addBase);
         }
     }
-    public static float GetPerlinHeight(float x, float y, float noiseScaleX, float noiseScaleY) => Mathf.PerlinNoise(x * noiseScaleX, y * noiseScaleY);
+    public static float GetPerlinHeight(float x, float y, float noiseScaleX, float noiseScaleY) => NoiseGeneration.Perlin2D(x * noiseScaleX, y * noiseScaleY);
 }
