@@ -5,14 +5,16 @@ public struct NoiseTexture
 {
     [SerializeField] NoiseTextureEnum noiseType;
     [SerializeField] Vector2 noiseScale;
-    [SerializeField] Vector2 boundary;
+    [SerializeField, Range(0,1)] float boundaryMin;
+    [SerializeField, Range(0,1)] float boundaryMax;
     [SerializeField, Range(-1,1)] float addBase;
     public float GetNoiseValue(float x, float y)
     {
         switch (noiseType)
         {
-            case NoiseTextureEnum.PerlinNoise: return Mathf.Clamp01(Mathf.Lerp(Mathf.Clamp01(boundary.x), Mathf.Clamp01(boundary.y), GetPerlinHeight(x,y,noiseScale.x,noiseScale.y)) + addBase);
-            case NoiseTextureEnum.RandomNoise: return Mathf.Clamp01(Mathf.Lerp(Mathf.Clamp01(boundary.x), Mathf.Clamp01(boundary.y), Random.Range(0f,1f)) + addBase);
+            case NoiseTextureEnum.PerlinNoise: return Mathf.Clamp01(Mathf.Lerp(boundaryMin, boundaryMax, Mathf.PerlinNoise(x * noiseScale.x,y * noiseScale.y)) + addBase);
+            case NoiseTextureEnum.CustomPerlinNoise: return Mathf.Clamp01(Mathf.Lerp(boundaryMin, boundaryMax, GetPerlinHeight(x,y,noiseScale.x,noiseScale.y)) + addBase);
+            case NoiseTextureEnum.RandomNoise: return Mathf.Clamp01(Mathf.Lerp(boundaryMin, boundaryMax, Random.Range(0f,1f)) + addBase);
             default: return Mathf.Clamp01(addBase);
         }
     }

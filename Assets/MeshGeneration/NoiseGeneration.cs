@@ -49,15 +49,10 @@ public static class NoiseGeneration
         float dx = x - x0;
         float dy = y - y0;
 
-        Vector2 g00 = Gradient(x0, y0, seed);
-        Vector2 g10 = Gradient(x1, y0, seed);
-        Vector2 g01 = Gradient(x0, y1, seed);
-        Vector2 g11 = Gradient(x1, y1, seed);
-
-        float d00 = Vector2.Dot(g00, new Vector2(dx, dy));
-        float d10 = Vector2.Dot(g10, new Vector2(dx - 1, dy));
-        float d01 = Vector2.Dot(g01, new Vector2(dx, dy - 1));
-        float d11 = Vector2.Dot(g11, new Vector2(dx - 1, dy - 1));
+        float d00 = Vector2.Dot(Gradient(x0, y0, seed), new Vector2(dx, dy));
+        float d10 = Vector2.Dot(Gradient(x1, y0, seed), new Vector2(dx - 1, dy));
+        float d01 = Vector2.Dot(Gradient(x0, y1, seed), new Vector2(dx, dy - 1));
+        float d11 = Vector2.Dot(Gradient(x1, y1, seed), new Vector2(dx - 1, dy - 1));
 
         float u = Fade(dx);
         float v = Fade(dy);

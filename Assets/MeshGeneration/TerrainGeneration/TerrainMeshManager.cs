@@ -3,6 +3,7 @@ using UnityEditor;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor.MPE;
+using sc.terrain.proceduralpainter;
 
 namespace MeshGeneration
 {
@@ -111,6 +112,7 @@ namespace MeshGeneration
 
             chunk.Coordinates = coordinate;
             chunk.SetHeightMap(this);
+            GetComponent<TerrainPainter>().RepaintAll();
 
             return chunk;
         }
