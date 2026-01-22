@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 
@@ -10,7 +11,7 @@ namespace MeshGeneration
         public TerrainCollider terrainCollider;
 
         #region Height Map
-        internal float[,] SetHeightMap(TerrainMeshManager tmm)
+        internal IEnumerator SetHeightMap(TerrainMeshManager tmm, int loadGap)
         {
             TerrainData terrainData = new TerrainData();
             terrainData.heightmapResolution = tmm.heightmapResolution;
@@ -19,33 +20,29 @@ namespace MeshGeneration
                 tmm.heightMultiplier,
                 tmm.chunkLength
             );
-            float[,] heightmap = GenerateHeights(tmm, Coordinates);
-            terrainData.SetHeights(0, 0, heightmap);
 
-            terrain.terrainData = terrainData;
-            terrainCollider.terrainData = terrainData;
-
-            transform.position = TerrainMeshManager.IntIDToWorldCoordinates(Coordinates, tmm.chunkLength);
-            return heightmap;
-        }
-        internal float[,] GenerateHeights(TerrainMeshManager tmm, Vector2Int coord)
-        {
             float[,] heights = new float[tmm.heightmapResolution + 1, tmm.heightmapResolution + 1];
             float interval = (float)tmm.chunkLength / (tmm.heightmapResolution - 1);
 
-            for (int x = 0; x <= tmm.heightmapResolution; x++)
+            for (int x = 0, gap = 0; x <= tmm.heightmapResolution; x++)
             {
-                for (int z = 0; z <= tmm.heightmapResolution; z++)
+                if (gap>loadGap) { yield return null; gap=0; }
+                for (int z = 0; z <= tmm.heightmapResolution; z++, gap++)
                 {
-                    float worldX = coord.x * tmm.chunkLength + x * interval;
-                    float worldZ = coord.y * tmm.chunkLength + z * interval;
+                    float worldX = Coordinates.x * tmm.chunkLength + x * interval;
+                    float worldZ = Coordinates.y * tmm.chunkLength + z * interval;
                     float noiseValue = tmm.noiseSamples.SampleNoiseList(worldX, worldZ);
                     
                     heights[z, x] = noiseValue;
                 }
             }
 
-            return heights;
+            terrainData.SetHeights(0, 0, heights);
+
+            terrain.terrainData = terrainData;
+            terrainCollider.terrainData = terrainData;
+
+            transform.position = TerrainMeshManager.IntIDToWorldCoordinates(Coordinates, tmm.chunkLength);
         }
         #endregion
 

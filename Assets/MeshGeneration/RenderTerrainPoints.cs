@@ -6,14 +6,14 @@ using UnityEngine;
 public class RenderTerrainPoints
 {
     public int pointStep;
+    public bool loadOnPoint = true;
+    public RenderPointsStrategy loadPointStyle;
     public List<Vector3> points;
-    public Color pointColor;
-    public LodSetting LOD;
 }
 
 [Serializable]
-public struct LodSetting
+public enum RenderPointsStrategy
 {
-    public float LodDistance;
-    public float Density;
+    RenderInSquare,
+    RenderInDirection
 }

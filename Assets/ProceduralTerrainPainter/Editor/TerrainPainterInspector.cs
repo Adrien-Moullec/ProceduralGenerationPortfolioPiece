@@ -201,7 +201,6 @@ namespace sc.terrain.proceduralpainter
         {
             EditorGUILayout.LabelField("Version " + TerrainPainter.Version, EditorStyles.centeredGreyMiniLabel);
             GUILayout.Space(5f);
-            
             //Terrains not yet assigned? Force settings tab
             if (terrains.arraySize > 0 && !hasMissingTerrains)
             {

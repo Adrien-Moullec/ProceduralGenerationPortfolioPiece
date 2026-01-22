@@ -6,6 +6,7 @@ using UnityEngine;
 [System.Serializable]
 public struct NoiseTextureSamples
 {
+    [SerializeField] string tag;
     [SerializeField] Vector2 mapHeight;
     [SerializeField] List<NoiseTextureOperation> noiseTextures;
     internal float SampleNoiseList(float x, float y) { 
@@ -22,7 +23,7 @@ public struct NoiseTextureSamples
             }
         }
 
-        return Mathf.Lerp(mapHeight.x,mapHeight.y,Mathf.Clamp01(val));
+        return Mathf.Lerp(mapHeight.x,mapHeight.y,val);
     }
 }
 
@@ -31,7 +32,7 @@ public struct NoiseTextureOperation
 {
     [SerializeField] public Operators operation;
     [SerializeField] List<NoiseTexture> noiseTextures;
-    internal float SampleTextures(float x, float y) => noiseTextures.Sum(n => n.GetNoiseValue(x,y)) * (operation==Operators.Add ? 1 : -1) / noiseTextures.Count;
+    internal float SampleTextures(float x, float y) => noiseTextures.Sum(n => n.GetNoiseValue(x,y)) / noiseTextures.Count;
 }
 
 public enum Operators

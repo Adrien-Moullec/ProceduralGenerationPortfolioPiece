@@ -1,15 +1,14 @@
 using UnityEngine;
 using UnityEditor;
 using System.Collections.Generic;
-using System.Linq;
-using UnityEditor.MPE;
 using sc.terrain.proceduralpainter;
+using System.Collections;
+using Unity.VisualScripting;
 
 namespace MeshGeneration
 {
     public class TerrainMeshManager : MonoBehaviour
     {
-        
         #region Variables
 
         [Header("Player Settings")]
@@ -22,41 +21,42 @@ namespace MeshGeneration
         [SerializeField] public int chunkLength = 200;
         [SerializeField] public float heightMultiplier = 50f;
         [SerializeField, Range(0, 5)] int dimensions = 2;
-
-        [Space]
-        [Header("Layer Options")]
-        [SerializeField] public List<TerrainLayer> terrainLayers;
+        [SerializeField, Range(20, 10000)] int LoadGap = 100;
 
         [Header("Noise")]
         [SerializeField] public NoiseTextureSamples noiseSamples;
 
-        [SerializeField] List<TerrainChunk> chunks = new();
+        private List<TerrainChunk> chunks = new();
+        List<Vector2Int> currentGeneratingCoordinates = new();
 
         Vector3 centreCoord;
         Vector3 lastCentreCoord;
         [SerializeField] List<RenderTerrainPoints> renderTerrainPoints = new();
-        List<Vector3> points = new();
-        const float smallNumber = 0.001f;
+        private TerrainPainter terrainPainter;
 
         #endregion
 
         #region Setup
+
         public void Start()
         {
-            chunks.RemoveAll(x => x == null);
+            foreach (Transform child in transform)
+                DestroyImmediate(child.gameObject);
 
-            for (int x = -dimensions; x <= dimensions; x++)
-            {
-                for (int z = -dimensions; z <= dimensions; z++)
-                {
-                    GenerateTerrain(new Vector2Int(x, z));
-                }
-            }
+
+            terrainPainter = GetComponent<TerrainPainter>();
+            terrainPainter.RemoveNullTerrains();
+            terrainPainter.SetTerrainLayers();
+            chunks.Clear();
+
+            Update();
         }
+
         private void Update()
         {
             UpdateCentreCoord();
         }
+
         void UpdateCentreCoord()
         {
             if (!player) return;
@@ -70,52 +70,123 @@ namespace MeshGeneration
             if (centreCoord == lastCentreCoord) return;
             lastCentreCoord = centreCoord;
             SetLoadPoints();
+            StartCoroutine(GenerateOnTerrainPoints());
         }
+
         private void SetLoadPoints()
         {
-            RenderTerrainPoints rtp;
-            for (int i = 0; i < renderTerrainPoints.Count; i++)
+            foreach (var rtp in renderTerrainPoints)
             {
-                rtp = renderTerrainPoints[i];
-                rtp.points = OuterPoints.GetStepPoints(centreCoord, chunkLength, rtp.pointStep);
+                rtp.points = OuterPoints.GetStepPoints(
+                    rtp.loadPointStyle,
+                    centreCoord,
+                    chunkLength,
+                    rtp.pointStep
+                );
             }
         }
+        private IEnumerator GenerateOnTerrainPoints()
+        {
+
+            yield return GenerateTerrain(new Vector2Int(
+                Mathf.FloorToInt(player.position.x / chunkLength),
+                Mathf.FloorToInt(player.position.z / chunkLength)
+            ));
+            foreach (var tp in renderTerrainPoints)
+            {
+                if (tp.loadOnPoint)
+                    foreach (var p in tp.points)
+                        yield return GenerateTerrain(new Vector2Int(
+                            Mathf.FloorToInt(p.x / chunkLength),
+                            Mathf.FloorToInt(p.z / chunkLength)
+                        ));
+                else
+                {
+                    foreach (var p in tp.points)
+                        UnloadTerrain(new Vector2Int(
+                            Mathf.FloorToInt(p.x / chunkLength),
+                            Mathf.FloorToInt(p.z / chunkLength)
+                        ));
+                }
+            }
+        }
+
         private void OnDrawGizmos()
         {
             UpdateCentreCoord();
+
             Gizmos.color = Color.green;
-            Gizmos.DrawCube(centreCoord + (Vector3.up * 20), Vector3.one * 10);
+            Gizmos.DrawCube(centreCoord + Vector3.up * 20, Vector3.one * 10);
+
             foreach (var rp in renderTerrainPoints)
             {
                 foreach (var p in rp.points)
-                    Gizmos.DrawCube(p + (Vector3.up * 20), Vector3.one * 10);
+                    Gizmos.DrawCube(p + Vector3.up * 20, Vector3.one * 10);
             }
-
         }
+
         #endregion
 
         #region Terrain Generation
 
-        TerrainChunk GenerateTerrain(Vector2Int coordinate)
-        {
-            TerrainChunk chunk;
-
-            if (!chunks.Any(c => c.Coordinates == coordinate))
-            {
-                chunk = Instantiate(baseChunkObject, transform);
-                chunks.Add(chunk);
-            }
-            else
-            {
-                chunk = chunks.First(c => c.Coordinates == coordinate);
-            }
-
-            chunk.Coordinates = coordinate;
-            chunk.SetHeightMap(this);
-            GetComponent<TerrainPainter>().RepaintAll();
-
-            return chunk;
+        void UnloadTerrain(Vector2Int coordinate) { 
+            TerrainChunk existingChunk = GetChunk(coordinate);
+            if (existingChunk != null) existingChunk.gameObject.SetActive(false);
         }
+
+        IEnumerator GenerateTerrain(Vector2Int coordinate)
+        {
+            TerrainChunk existingChunk = GetChunk(coordinate);
+            if (existingChunk != null) {
+                yield break;
+            }
+            else if (currentGeneratingCoordinates.Contains(coordinate))
+            {                
+                yield break;
+            }
+            currentGeneratingCoordinates.Add(coordinate);
+
+            TerrainChunk chunk = Instantiate(baseChunkObject, transform);
+            chunk.transform.position = IntIDToWorldCoordinates(coordinate, chunkLength);
+            chunk.Coordinates = coordinate;
+
+            chunks.Add(chunk);
+
+            yield return chunk.SetHeightMap(this, LoadGap);
+            chunk.gameObject.SetActive(true);
+            SetChunkNeighbours(coordinate, chunk);
+            terrainPainter.AssignActiveTerrains();
+            terrainPainter.RepaintAll();
+
+
+            currentGeneratingCoordinates.Remove(coordinate);
+        }
+
+        private void SetChunkNeighbours(Vector2Int coord, TerrainChunk chunk)
+        {
+            TerrainChunk leftChunk = GetChunk(coord + Vector2Int.left);
+            TerrainChunk rightChunk = GetChunk(coord + Vector2Int.right);
+            TerrainChunk topChunk = GetChunk(coord + Vector2Int.up);
+            TerrainChunk bottomChunk = GetChunk(coord + Vector2Int.down);
+            chunk.terrain.SetNeighbors(
+                GetChunk(coord + Vector2Int.left)?.terrain,
+                GetChunk(coord + Vector2Int.right)?.terrain,
+                GetChunk(coord + Vector2Int.up)?.terrain,
+                GetChunk(coord + Vector2Int.down)?.terrain
+            );
+            chunk.terrain.Flush();
+        }
+
+
+        #endregion
+
+        #region Helpers
+
+        private TerrainChunk GetChunk(Vector2Int coordinate)
+        {
+            return chunks.Find(c => c.Coordinates == coordinate);
+        }
+
         #endregion
 
         public static Vector3 IntIDToWorldCoordinates(Vector2Int coordinates, int length)
@@ -127,6 +198,7 @@ namespace MeshGeneration
             );
         }
     }
+
     [CustomEditor(typeof(TerrainMeshManager))]
     public class TerrainMeshGeneratorEditor : Editor
     {
@@ -142,5 +214,4 @@ namespace MeshGeneration
             DrawDefaultInspector();
         }
     }
-
 }
