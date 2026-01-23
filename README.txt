@@ -2,4 +2,6 @@ https://garagefarm.net/blog/perlin-noise-implementation-procedural-generation-an
 
 https://stackoverflow.com/questions/75872629/procedural-generation-using-unitys-terrain-system - Terrain Data replacement
 
-https://assetstore.unity.com/packages/tools/terrain/procedural-terrain-painter-free-automatic-terrain-texturing-188357 - 
+https://assetstore.unity.com/packages/tools/terrain/procedural-terrain-painter-free-automatic-terrain-texturing-188357 - Paint Texturing
+
+https://sketchfab.com/3d-models/common-wood-plank-dimensions-5599b67d36254221b247811b561c998e#download - Wood

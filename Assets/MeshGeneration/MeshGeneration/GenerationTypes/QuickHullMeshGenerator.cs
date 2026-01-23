@@ -105,7 +105,7 @@ namespace MeshGeneration
                     }
                 }
 
-                //8 Make new list without facing faces
+                //8 - Make new list without facing faces
                 NativeArray<Tri> newTris = new NativeArray<Tri>(initialTris.Length - facingTris.Count + horizonEdges.Count, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
                 int triId = 0;
                 for (int triLoopItem = 0; triLoopItem < initialTris.Length; triLoopItem++)
@@ -113,7 +113,7 @@ namespace MeshGeneration
                     if (facingTris.Contains(triLoopItem)) continue;
                     newTris[triId++] = initialTris[triLoopItem];
                 }
-                //8.5 Add new faces based on horizon edges
+                //8.5 - Add new faces based on horizon edges
                 foreach (HorizonEdge edge in horizonEdges)
                     newTris[triId++] = new Tri(edge.point1, edge.point2, furthestP);
 

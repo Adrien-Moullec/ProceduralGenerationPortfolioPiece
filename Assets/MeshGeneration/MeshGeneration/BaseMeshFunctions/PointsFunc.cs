@@ -5,6 +5,9 @@ namespace MeshGeneration
 {
     public static partial class BaseGenerationFunctions
     {
+        /// <summary>
+        /// These functions are for generating fields of Vector3 points
+        /// </summary>
         public static class PointsFunc
         {
             public static List<Vector3> GenerateInSphereArea(int genNum, Vector3 centre, float size)

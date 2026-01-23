@@ -3,6 +3,9 @@ using System.Linq;
 using Unity.Mathematics;
 using UnityEngine;
 
+/// <summary>
+/// This allows the user to create multiple noises and layer them in a way that suits them.
+/// </summary>
 [System.Serializable]
 public struct NoiseTextureSamples
 {
@@ -23,16 +26,17 @@ public struct NoiseTextureSamples
             }
         }
 
-        return Mathf.Lerp(mapHeight.x,mapHeight.y,val);
+        return val * mapHeight.y;
     }
 }
 
+//Allows multiple options for handling noise layers with operations
 [System.Serializable]
 public struct NoiseTextureOperation
 {
     [SerializeField] public Operators operation;
     [SerializeField] List<NoiseTexture> noiseTextures;
-    internal float SampleTextures(float x, float y) => noiseTextures.Sum(n => n.GetNoiseValue(x,y)) / noiseTextures.Count;
+    internal float SampleTextures(float x, float y) => noiseTextures.Sum(n => n.GetNoiseValue(x,y));
 }
 
 public enum Operators

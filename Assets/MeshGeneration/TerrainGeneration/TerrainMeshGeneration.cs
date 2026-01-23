@@ -1,42 +1,74 @@
 using UnityEngine;
 using UnityEditor;
-using System.Collections.Generic;
-using System.Linq;
-using Unity.VisualScripting;
-using UnityEngine.UIElements;
 
 namespace MeshGeneration
 {
+    [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
     public class TerrainMeshGeneration : MonoBehaviour
-    {        
-        public static Mesh CreateChunkMesh(int length, float density, float height, Vector3 pos, NoiseTextureSamples noise)
+    {
+        [Header("Terrain dimensions")]
+        [SerializeField] private float length = 20;
+        [SerializeField] private float depth = 20;
+        [SerializeField, Range(0.01f, 0.5f)] private float density = 1;
+        [SerializeField, Range(0.1f, 100f)] private float heightMult = 2f;
+        [SerializeField] private bool randomVertexDisplacement;
+        [SerializeField] Vector2 vertDisplace;
+
+        [Header("Noise options")]
+        [SerializeField, Range(0.1f, 50f)] private float perlinNoiseScale = 0.5f;
+
+        [Header("Sections")]
+        [SerializeField] private Gradient colorHeight;
+
+        [Header("References")]
+        private MeshFilter meshFilter;
+        private Material mat;
+
+        public void Start()
         {
-            float boundary = length / 2f;
-            int lengthNum = Mathf.Max(2, Mathf.FloorToInt(length / density));
-            float interval = 1f / lengthNum;
+            mat = GetComponent<Renderer>().material;
+            meshFilter = GetComponent<MeshFilter>();
+            GenerateTerrain();
+        }
+
+        void GenerateTerrain()
+        {
+            meshFilter.mesh = CreateHillLerpMesh();
+            transform.position = new Vector3(-length / 2, 0, -depth / 2);
+        }
+
+        Mesh CreateHillLerpMesh()
+        {
+            int lengthNum = Mathf.Max(1, Mathf.FloorToInt(length * density));
+            int depthNum = Mathf.Max(1, Mathf.FloorToInt(depth * density));
+
+            float lengthIntvl = length / lengthNum;
+            float depthIntvl = depth / depthNum;
 
             //All the points of the terrain based on width/depth and scaled to requirements.
-            Vector3[] vertices = new Vector3[(lengthNum + 1) * (lengthNum + 1)];
+            Vector3[] vertices = new Vector3[(lengthNum + 1) * (depthNum + 1)];
             Color[] colors = new Color[vertices.Length];
             Vector2[] uvs = new Vector2[vertices.Length];
 
             //Set Verts/colors/uvs based on Perlin noise
-            for (int d = 0, vertId = 0; d <= lengthNum; d++)
+            for (int d = 0, item = 0; d <= depthNum; d++)
             {
-                float z = Mathf.Lerp(-boundary, boundary, d * interval);
-                for (int l = 0; l <= lengthNum; l++, vertId++)
+                float z = ((float)d * lengthIntvl) / (perlinNoiseScale * 50);
+                for (int l = 0; l <= lengthNum; l++, item++)
                 {
-                    float x = Mathf.Lerp(-boundary, boundary, interval * l);
-                    float y = noise.SampleNoiseList(x + pos.x, z + pos.z);
-                    vertices[vertId] = new Vector3(x, y * height, z);
-                    colors[vertId] = Color.white;
-                    uvs[vertId] = new Vector2((float)x / lengthNum, (float)z / lengthNum);
+                    float x = ((float)l * lengthIntvl) / (perlinNoiseScale * 50);
+                    float y = Mathf.PerlinNoise(x, z);
+                    Vector2 randDisplace = Vector2.zero;
+                    if (randomVertexDisplacement) randDisplace = new Vector2(Random.Range(-vertDisplace.x, vertDisplace.x), Random.Range(-vertDisplace.y, vertDisplace.y));
+                    vertices[item] = new Vector3((l * lengthIntvl) + randDisplace.x, y * heightMult * 5, (d * depthIntvl) + randDisplace.y);
+                    colors[item] = colorHeight.Evaluate(y);
+                    uvs[item] = new Vector2((float)x / lengthNum, (float)z / depthNum);
                 }
             }
 
             //z/x are dimensions, v = next vertice, t = tri number
-            int[] triangles = new int[lengthNum * lengthNum * 6];
-            for (int z = 0, tri = 0, vert = 0; z < lengthNum; z++, vert++)
+            int[] triangles = new int[lengthNum * depthNum * 6];
+            for (int z = 0, tri = 0, vert = 0; z < depthNum; z++, vert++)
             {
                 for (int x = 0; x < lengthNum; x++, tri += 6, vert++)
                 {
@@ -49,8 +81,6 @@ namespace MeshGeneration
                     triangles[tri + 5] = vert + lengthNum + 2;
                 }
             }
-
-            //Set up Mesh
             Mesh mesh = new Mesh();
             mesh.Clear();
             mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
@@ -61,14 +91,28 @@ namespace MeshGeneration
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             mesh.Optimize();
+            SetupTerrainShader(new Vector2(0, heightMult * 5));
             return mesh;
         }
 
-        public static Vector3 IntIDToWorldCoordinates(Vector2Int coordinates, int Length) =>
-            new Vector3(
-                coordinates.x * Length,
-                0,
-                coordinates.y * Length
-            );
+        void SetupTerrainShader(Vector2 mapFrom)
+        {
+            mat.SetVector("_HeightMap", mapFrom);
+        }
+    }
+
+    [CustomEditor(typeof(TerrainMeshGeneration))]
+    public class TerrainMeshGeneratorEditor : Editor
+    {
+        public override void OnInspectorGUI()
+        {
+            TerrainMeshGeneration terrain = (TerrainMeshGeneration)target;
+            DrawDefaultInspector();
+
+            if (GUILayout.Button("Generate terrain"))
+            {
+                terrain.Start();
+            }
+        }
     }
 }

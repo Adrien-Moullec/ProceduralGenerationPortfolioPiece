@@ -2,11 +2,12 @@ using UnityEngine;
 using UnityEditor;
 using GenFuncs = MeshGeneration.BaseGenerationFunctions;
 using System.Collections.Generic;
-using NUnit.Framework;
-using UnityEngine.AI;
 
 namespace MeshGeneration
 {
+    /// <summary>
+    /// This script is unused, it is used for generating circle faces
+    /// </summary>
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
     public class CylindricalGeneration : MonoBehaviour
     {
@@ -19,6 +20,9 @@ namespace MeshGeneration
         [HideInInspector, UnityEngine.Range(0f,100f)] public float radiusMax = 10f;
         [HideInInspector, UnityEngine.Range(1,100)] public int numOfVariations = 5;
 
+        /// <summary>
+        /// This creates 2 sets of points to start a cylinder.
+        /// </summary>
         public void GenerateFlatPolygonMesh()
         {
             testPoints = GenFuncs.PointsFunc.GetPolygonPoints(circlePointNum, centrePoint, radiusMin, radiusMax, numOfVariations);
@@ -26,11 +30,10 @@ namespace MeshGeneration
             GetComponent<MeshFilter>().mesh = GenFuncs.MeshFunc.GeneratePolygonMeshFromCentrePoint(testPoints, Vector3.zero);
         }
 
+        //Unfinished cylinder function.
         public void GenerateCylinderSegment(List<Vector3> pts1, List<Vector3> pts2)
         {
             int biggerListCount = Mathf.Max(pts1.Count, pts2.Count);
-            int step1 = 0;
-            int step2 = 0;
             for (int i = 0, j = 0, count = 0; i < pts1.Count && j < pts2.Count; count++)
             {
                 

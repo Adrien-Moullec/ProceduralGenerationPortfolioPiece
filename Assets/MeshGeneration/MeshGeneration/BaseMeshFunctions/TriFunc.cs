@@ -6,8 +6,12 @@ namespace MeshGeneration
 {
     public static partial class BaseGenerationFunctions
     {
+        /// <summary>
+        /// Tri functions
+        /// </summary>
         public static class TriFunc
         {
+            //This is to check if 2 Tris have the same side and will output that side.
             public static bool HasCommonSide(Tri face1, Tri face2, out HorizonEdge horizonEdge)
             {
                 List<Vector3> f1 = face1.points;
